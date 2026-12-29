@@ -1,0 +1,15 @@
+# segredos e dados locais: nunca versionar
+organizze.txt
+config.json
+.env
+.env.*
+.clasprc.json
+# lixo
+__pycache__/
+*.pyc
+# IDs do seu projeto no Apps Script (crie a partir de .clasp.json.example)
+.clasp.json
+.implantacao
+# versão antiga (artifact), substituída pelo Apps Script
+sincronizar_organizze.py
+organizze-turno.json

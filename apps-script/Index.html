@@ -1,0 +1,1018 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<base target="_top">
+<meta name="theme-color" content="#0b6e4f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: uma coluna de painéis de estrada; abas no topo; números em fonte de odômetro. */
+:root {
+  --bg: #eef0f2;
+  --surface: #ffffff;
+  --surface-2: #f6f7f8;
+  --ink: #161a1f;
+  --muted: #5a6370;
+  --line: #d9dde3;
+  --accent: #0b6e4f;        /* verde de placa de rodovia */
+  --accent-ink: #ffffff;
+  --accent-soft: #dcefe7;
+  --amber: #a86a00;
+  --bad: #b3261e;
+  --bad-soft: #f8e1df;
+  --odo-bg: #161a1f;
+  --odo-fg: #f4f5f6;
+  --font-display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --font-num: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --r: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1215; --surface: #171b20; --surface-2: #1d2228; --ink: #e9ecef; --muted: #9ba4af;
+    --line: #2b3139; --accent: #3cbf8d; --accent-ink: #0b1712; --accent-soft: #173327;
+    --amber: #f0b429; --bad: #ff8a80; --bad-soft: #3a1c1a; --odo-bg: #05070a; --odo-fg: #f0b429;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1215; --surface: #171b20; --surface-2: #1d2228; --ink: #e9ecef; --muted: #9ba4af;
+  --line: #2b3139; --accent: #3cbf8d; --accent-ink: #0b1712; --accent-soft: #173327;
+  --amber: #f0b429; --bad: #ff8a80; --bad-soft: #3a1c1a; --odo-bg: #05070a; --odo-fg: #f0b429;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+a { color: var(--accent); }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.45;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--surface); }
+.wrap {
+  max-width: 880px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+header.top {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.top-row { display: flex; align-items: center; gap: 12px; padding-block: 10px; }
+.brand { font-family: var(--font-display); font-weight: 700; font-size: 1.35rem; letter-spacing: .02em; text-transform: uppercase; }
+.brand small { color: var(--accent); font-size: .9em; }
+.spacer { flex: 1; }
+.sync { font-size: .8rem; color: var(--muted); }
+nav.tabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 8px; }
+nav.tabs button {
+  font: 600 .95rem var(--font-display); letter-spacing: .06em; text-transform: uppercase;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--muted);
+  padding: 7px 14px; border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+nav.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+main { display: grid; gap: 16px; padding-block: 16px 48px; }
+section.view { display: grid; gap: 16px; }
+
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.card h2 { margin: 0; font: 700 1.15rem var(--font-display); letter-spacing: .05em; text-transform: uppercase; text-wrap: balance; }
+.card h3 { margin: 0; font: 600 1rem var(--font-display); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+.hint { color: var(--muted); font-size: .88rem; margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 560px) { .grid4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+label.f { display: grid; gap: 4px; font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); min-width: 0; }
+input, select, textarea {
+  font: 500 1rem var(--font-body); color: var(--ink); background: var(--surface-2);
+  border: 1px solid var(--line); border-radius: 8px; padding: 9px 10px; width: 100%; min-width: 0;
+}
+input.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+input:focus-visible, select:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.check { display: flex; gap: 8px; align-items: center; font-size: .95rem; }
+label.check input { width: auto; }
+
+.btn {
+  font: 700 .95rem var(--font-display); letter-spacing: .06em; text-transform: uppercase;
+  border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+  padding: 10px 16px; border-radius: 8px; cursor: pointer;
+}
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.danger { color: var(--bad); }
+.btn.small { padding: 5px 10px; font-size: .8rem; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* Odômetro */
+.odo-wrap { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+.odo { display: inline-flex; gap: 3px; padding: 6px; background: var(--odo-bg); border-radius: 8px; }
+.odo span { font: 700 1.6rem/1 var(--font-num); color: var(--odo-fg); background: color-mix(in srgb, var(--odo-fg) 10%, var(--odo-bg)); padding: 6px 5px; border-radius: 4px; min-width: 1.15em; text-align: center; }
+.odo span.dim { opacity: .35; }
+.odo-cap { font-size: .78rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.status { display: inline-flex; align-items: center; gap: 6px; font: 600 .8rem var(--font-display); letter-spacing: .06em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px; background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.status.on { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+.status.on::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+
+.calc { display: flex; flex-wrap: wrap; gap: 8px 20px; padding: 10px 12px; background: var(--surface-2); border-radius: 8px; font-size: .92rem; }
+.calc b { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+
+/* Números */
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.trecho { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.trecho .x { padding: 9px 12px; }
+.trecho .hint { grid-column: 1 / -1; margin: -2px 0 0; }
+.veredito { font: 700 1.05rem var(--font-display); letter-spacing: .03em; }
+.veredito.bom { color: var(--accent); } .veredito.ruim { color: var(--bad); }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px; display: grid; gap: 2px; min-width: 0; }
+.kpi .k { font-size: .74rem; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.kpi .v { font: 700 1.3rem var(--font-num); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.kpi .s { font-size: .8rem; color: var(--muted); }
+.hero { background: var(--accent); color: var(--accent-ink); border-radius: var(--r); padding: 18px 16px; display: grid; gap: 8px; }
+.hero .k { font: 600 .85rem var(--font-display); letter-spacing: .08em; text-transform: uppercase; opacity: .85; }
+.hero .v { font: 700 2.2rem/1.1 var(--font-num); font-variant-numeric: tabular-nums; }
+.hero .s { font-size: .92rem; opacity: .9; }
+.meter { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent-ink) 25%, transparent); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--accent-ink); border-radius: 999px; }
+.neg { color: var(--bad); }
+
+.bars { display: grid; gap: 10px; }
+.bar-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: .92rem; }
+.bar-row .name { font: 600 .95rem var(--font-display); letter-spacing: .05em; text-transform: uppercase; }
+.bar-track { height: 14px; background: var(--surface-2); border-radius: 4px; overflow: hidden; }
+.bar-track i { display: block; height: 100%; background: var(--accent); border-radius: 4px; }
+.bar-row .val { font-family: var(--font-num); font-variant-numeric: tabular-nums; text-align: right; }
+.bar-row .sub { grid-column: 2 / 4; color: var(--muted); font-size: .8rem; margin-top: -6px; }
+
+.lines { display: grid; gap: 6px; font-size: .95rem; }
+.lines div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px dashed var(--line); padding-bottom: 6px; }
+.lines div:last-child { border-bottom: 0; }
+.lines b { font-family: var(--font-num); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lines .total { font-weight: 600; }
+
+.table-scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th { text-align: left; font: 600 .75rem var(--font-body); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 7px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td.n, th.n { text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+td.desc { white-space: normal; min-width: 160px; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--surface-2); }
+
+.chip { display: inline-block; font: 600 .72rem var(--font-body); letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); margin-right: 4px; }
+.chip.gas { background: color-mix(in srgb, var(--amber) 18%, transparent); color: var(--amber); }
+.note { padding: 10px 12px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--line); font-size: .9rem; }
+.note.warn { background: var(--bad-soft); border-color: transparent; }
+.empty { text-align: center; color: var(--muted); padding: 18px 8px; font-size: .95rem; }
+code.cmd { display: block; font: 500 .85rem var(--font-num); background: var(--odo-bg); color: var(--odo-fg); padding: 10px 12px; border-radius: 8px; overflow-x: auto; white-space: nowrap; }
+.drop { border: 2px dashed var(--line); border-radius: var(--r); padding: 18px; text-align: center; color: var(--muted); }
+.drop.over { border-color: var(--accent); color: var(--accent); }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 8px; font-weight: 600; z-index: 20; max-width: calc(100% - 32px); }
+@media (prefers-reduced-motion: no-preference) { .toast { transition: opacity .2s; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <div class="brand">Turno Duplo <small>2</small></div>
+      <div class="spacer"></div>
+      <span class="sync" id="sync">Carregando…</span>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="hoje" aria-selected="true">Turno</button>
+      <button role="tab" data-tab="painel" aria-selected="false">Painel</button>
+      <button role="tab" data-tab="sim" aria-selected="false">Simular</button>
+      <button role="tab" data-tab="organizze" aria-selected="false">Organizze</button>
+      <button role="tab" data-tab="ajustes" aria-selected="false">Ajustes</button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+<main>
+  <div class="note warn" id="semdb" hidden>Não foi possível ler a planilha. Confira a internet e recarregue a página.</div>
+  <div class="note warn" id="oleoAviso" role="alert" hidden></div>
+
+  <!-- TURNO -->
+  <section class="view" id="v-hoje">
+    <div class="card">
+      <div class="odo-wrap">
+        <div style="display:grid;gap:6px">
+          <span class="odo-cap" id="odoCap">Odômetro</span>
+          <div class="odo" id="odoShow" aria-live="polite"></div>
+        </div>
+        <div style="display:grid;gap:6px;justify-items:end">
+          <span class="status" id="turnoStatus">Sem turno</span>
+          <label class="f" style="min-width:160px">Dia do turno<input type="date" id="dia"></label>
+        </div>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btnIniciar">Iniciar turno agora</button>
+        <button class="btn primary" id="btnEncerrar">Encerrar turno agora</button>
+      </div>
+      <p class="hint" id="odoHint"></p>
+      <p class="hint" id="oleoInfo"></p>
+    </div>
+
+    <div class="card">
+      <h2 id="turnoTitulo">Turno</h2>
+      <div class="grid4">
+        <label class="f">Odômetro início<input class="num" id="odoIni" inputmode="numeric" placeholder="km"></label>
+        <label class="f">Hora início<input type="time" id="hIni"></label>
+        <label class="f">Odômetro fim<input class="num" id="odoFim" inputmode="numeric" placeholder="km"></label>
+        <label class="f">Hora fim<input type="time" id="hFim"></label>
+      </div>
+      <div class="grid4">
+        <label class="f">Pausas (min)<input class="num" id="pausa" inputmode="numeric" placeholder="0"></label>
+        <label class="f">Corridas no dia<input class="num" id="corridas" inputmode="numeric" placeholder="0"></label>
+      </div>
+      <h3>Ganho por app (opcional)</h3>
+      <p class="hint">O que cada app mostra no resumo do dia. Serve para conferir com o que caiu no banco.</p>
+      <div class="grid4">
+        <label class="f">Uber R$<input class="num" id="g_uber" inputmode="decimal" placeholder="0,00"></label>
+        <label class="f">99 R$<input class="num" id="g_99" inputmode="decimal" placeholder="0,00"></label>
+        <label class="f">InDrive R$<input class="num" id="g_indrive" inputmode="decimal" placeholder="0,00"></label>
+        <label class="f">Particular R$<input class="num" id="g_particular" inputmode="decimal" placeholder="0,00"></label>
+      </div>
+      <label class="f">Observação<input id="obs" placeholder="Ex.: chuva, evento, aeroporto"></label>
+      <div class="calc" id="turnoCalc"></div>
+      <div class="row">
+        <button class="btn primary" id="btnSalvarTurno">Salvar turno</button>
+        <button class="btn danger" id="btnApagarTurno">Apagar turno</button>
+        <span class="hint" id="confirmApagar" hidden>Apagar o turno deste dia? <button class="btn small danger" id="btnApagarSim">Apagar</button> <button class="btn small" id="btnApagarNao">Cancelar</button></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Abastecimento</h2>
+      <p class="hint">O que você gasta com o carro vem do Organizze pela categoria <span class="chip gas">carro</span>. Aqui você anota litros e odômetro para o app calcular o consumo (km/l). Encha o tanque e marque "tanque cheio" para o cálculo ficar exato.</p>
+      <div class="grid4">
+        <label class="f">Odômetro<input class="num" id="abOdo" inputmode="numeric" placeholder="km"></label>
+        <label class="f">Litros<input class="num" id="abLitros" inputmode="decimal" placeholder="0,00"></label>
+        <label class="f">Valor R$<input class="num" id="abValor" inputmode="decimal" placeholder="0,00"></label>
+        <label class="check" style="align-self:end;padding-bottom:10px"><input type="checkbox" id="abCheio" checked> Tanque cheio</label>
+      </div>
+      <div class="row"><button class="btn" id="btnAbastecer">Registrar abastecimento</button></div>
+      <div class="table-scroll"><table><thead><tr><th>Data</th><th class="n">Odômetro</th><th class="n">Litros</th><th class="n">R$</th><th class="n">R$/l</th><th></th></tr></thead><tbody id="abList"></tbody></table></div>
+    </div>
+
+    <div class="card">
+      <h2>Últimos turnos</h2>
+      <div class="table-scroll"><table><thead><tr><th>Dia</th><th class="n">Km</th><th class="n">Horas</th><th class="n">Corridas</th><th class="n">Fora do trabalho</th></tr></thead><tbody id="turnosList"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- PAINEL -->
+  <section class="view" id="v-painel" hidden>
+    <div class="row">
+      <label class="f" style="min-width:200px">Período
+        <select id="periodo">
+          <option value="semana">Esta semana</option>
+          <option value="mes" selected>Este mês</option>
+          <option value="mespassado">Mês passado</option>
+          <option value="30d">Últimos 30 dias</option>
+        </select>
+      </label>
+      <span class="hint" id="periodoTxt"></span>
+    </div>
+    <div class="hero" id="hero"></div>
+    <div class="kpis" id="kpis"></div>
+    <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+      <div class="card"><h2>Ganhos por app</h2><div class="bars" id="porApp"></div></div>
+      <div class="card"><h2>Para onde vai o dinheiro</h2><div class="lines" id="custos"></div></div>
+    </div>
+    <div class="grid2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))">
+      <div class="card"><h2>Quilometragem</h2><div class="lines" id="kmBox"></div></div>
+      <div class="card"><h2>Conferência</h2><div class="lines" id="conferencia"></div><p class="hint">Compara o ganho que você anotou nos turnos com o que entrou na conta pelo Organizze. O app paga em datas diferentes do dia rodado, então compare por semana ou mês.</p></div>
+    </div>
+    <div class="card">
+      <h2>Dia a dia</h2>
+      <div class="table-scroll"><table><thead><tr><th>Dia</th><th class="n">Km</th><th class="n">Horas</th><th class="n">Corridas</th><th class="n">Informado</th><th class="n">Recebido</th><th class="n">Carro</th></tr></thead><tbody id="diario"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ORGANIZZE -->
+  <!-- SIMULAR -->
+  <section class="view" id="v-sim" hidden>
+    <div class="card">
+      <h2>Corrida particular</h2>
+      <p class="hint">Simule antes de fechar o preço. Nada daqui vai para a planilha; os campos ficam guardados só neste aparelho.</p>
+      <div id="simTrechos" style="display:grid;gap:12px"></div>
+      <div class="row">
+        <button class="btn small" id="simAdd">+ Trecho ou parada</button>
+        <button class="btn small" id="simLimpar">Limpar</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Tempo e custos</h2>
+      <div class="grid2">
+        <label class="f">Km rodando vazio (até o passageiro, volta para casa)<input class="num sim" id="simVazio" inputmode="decimal" placeholder="0"></label>
+        <label class="f">Velocidade média (km/h)<input class="num sim" id="simVel" inputmode="decimal" placeholder="30"></label>
+        <label class="f">Espera entre ida e volta (min)<input class="num sim" id="simEspera" inputmode="numeric" placeholder="0"></label>
+        <label class="f">Tempo parado nas paradas (min)<input class="num sim" id="simParadas" inputmode="numeric" placeholder="0"></label>
+        <label class="f">Consumo (km/l)<input class="num sim" id="simKml" inputmode="decimal"></label>
+        <label class="f">Gasolina (R$/litro)<input class="num sim" id="simGas" inputmode="decimal"></label>
+        <label class="f">Manutenção (R$/km)<input class="num sim" id="simManut" inputmode="decimal"></label>
+        <label class="f">Alvo por km (R$)<input class="num sim" id="simMetaKm" inputmode="decimal"></label>
+        <label class="f">Alvo por hora (R$)<input class="num sim" id="simMetaH" inputmode="decimal" placeholder="50,00"></label>
+      </div>
+      <p class="hint" id="simOrigem"></p>
+    </div>
+    <div class="kpis" id="simKpis"></div>
+    <div class="card">
+      <h2>Compensa?</h2>
+      <div class="veredito" id="simVeredito"></div>
+      <div class="lines" id="simLinhas"></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-organizze" hidden>
+    <div class="card">
+      <h2>Organizze</h2>
+      <p class="hint">Os lançamentos da conta e do cartão configurados, nas categorias <span class="chip">EAR</span> (ganho) e <span class="chip gas">carro</span> (gasto) são buscados no Organizze sozinhos, todo dia às 6h. As tags <span class="chip">uber</span><span class="chip">99</span><span class="chip">indrive</span><span class="chip">particular</span> separam o ganho por app. O token fica guardado no Google Apps Script e nunca aparece nesta página.</p>
+      <div class="row"><button class="btn primary" id="btnSync">Atualizar agora</button></div>
+      <div id="syncMsg" class="note" hidden></div>
+    </div>
+    <div class="card">
+      <h2>Lançamentos importados</h2>
+      <p class="hint" id="importInfo">Ainda não houve sincronização.</p>
+      <div class="row"><label class="f" style="min-width:180px">Mês<select id="mesOrg"></select></label></div>
+      <div id="orgAvisos"></div>
+      <div class="table-scroll"><table><thead><tr><th>Data</th><th>Descrição</th><th>Categoria</th><th class="n">Valor</th></tr></thead><tbody id="orgList"></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- AJUSTES -->
+  <section class="view" id="v-ajustes" hidden>
+    <div class="card">
+      <h2>Metas</h2>
+      <div class="grid2">
+        <label class="f">Meta de lucro por dia rodado (R$)<input class="num" id="cfgMetaDia" inputmode="decimal"></label>
+        <label class="f">Dias que pretende rodar por semana<input class="num" id="cfgDiasSemana" inputmode="numeric"></label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Custos do carro</h2>
+      <p class="hint">Custos fixos entram no painel proporcionais aos dias do período. A manutenção entra por km rodado no trabalho.</p>
+      <div class="grid2">
+        <label class="f">Parcela ou aluguel (R$/mês)<input class="num" id="cfgParcela" inputmode="decimal"></label>
+        <label class="f">Seguro (R$/mês)<input class="num" id="cfgSeguro" inputmode="decimal"></label>
+        <label class="f">IPVA + licenciamento (R$/ano)<input class="num" id="cfgIpva" inputmode="decimal"></label>
+        <label class="f">Outros fixos (R$/mês)<input class="num" id="cfgOutros" inputmode="decimal"></label>
+        <label class="f">Manutenção: pneus, óleo, revisão (R$/km)<input class="num" id="cfgManutKm" inputmode="decimal"></label>
+      </div>
+      <div class="row"><button class="btn primary" id="btnSalvarCfg">Salvar ajustes</button></div>
+    </div>
+    <div class="card">
+      <h2>Troca de óleo</h2>
+      <p class="hint">O app compara o odômetro mais alto anotado (turnos e abastecimentos) com a última troca e avisa quando faltar 1.000 km ou menos.</p>
+      <div class="grid2">
+        <label class="f">Trocar a cada (km)<input class="num" id="cfgOleoIntervalo" inputmode="numeric"></label>
+        <label class="f">Odômetro na última troca<input class="num" id="cfgOleoUltima" inputmode="numeric" placeholder="km"></label>
+      </div>
+      <div class="row">
+        <button class="btn primary" id="btnSalvarOleo">Salvar</button>
+        <button class="btn" id="btnOleoTrocado">Troquei o óleo agora</button>
+      </div>
+      <p class="hint" id="oleoAjusteInfo"></p>
+    </div>
+    <div class="card">
+      <h2>Tags e conta</h2>
+      <p class="hint">Entra no app só o que estiver na conta ou no cartão escolhidos e numa destas categorias do Organizze: <span class="chip">EAR</span> para ganho e <span class="chip gas">carro</span> para gasto. No ganho, as tags <span class="chip">uber</span><span class="chip">99</span><span class="chip">indrive</span><span class="chip">particular</span> separam por app; ganho sem tag aparece como "Sem tag". Lançamento negativo na EAR é ignorado e aparece como aviso.</p>
+      <p class="hint">Conta e categorias ficam nas Propriedades do script (<b>ORGANIZZE_CONTAS</b>, <b>ORGANIZZE_CATEGORIA_GANHO</b> e <b>ORGANIZZE_CATEGORIA_GASTO</b>). Cartões entram só se estiverem em <b>ORGANIZZE_CARTOES</b>. A linha de última sincronização, na aba Organizze, mostra a conta e o cartão em uso. Compra parcelada no cartão entra parcela por parcela, cada uma no seu mês.</p>
+      <p class="hint">Todos os dados ficam na sua planilha do Google: <a id="linkPlanilha" href="#" target="_blank" rel="noopener">abrir planilha</a>.</p>
+    </div>
+  </section>
+</main>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(() => {
+  "use strict";
+  const APPS = ["uber", "99", "indrive", "particular"];
+  const APP_NOME = { uber: "Uber", "99": "99", indrive: "InDrive", particular: "Particular", semtag: "Sem tag" };
+  const APPS_PAINEL = [...APPS, "semtag"];
+  const CFG_PADRAO = { metaDia: 200, diasSemana: 5, parcela: 2200, seguro: 400, ipvaAno: 0, outros: 0, manutKm: 0.12, oleoIntervalo: 8000, oleoUltima: null };
+  const OLEO_ALERTA_KM = 1000;
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- estado ----------
+  const S = {
+    ok: false,               // planilha respondeu
+    sync: null,              // última sincronização do Organizze
+    planilha: "",
+    turnos: new Map(),       // "YYYY-MM-DD" -> doc
+    abast: [],               // [{id, ...}]
+    org: new Map(),          // "YYYY-MM" -> {itens:[]}
+    cfg: { ...CFG_PADRAO },
+  };
+
+  // ---------- formatação ----------
+  const nf2 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+  const nf1 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  const R = (v) => (v < 0 ? "−R$ " : "R$ ") + nf2.format(Math.abs(v || 0));
+  const KM = (v) => nf0.format(v || 0) + " km";
+  const H = (h) => { if (!h) return "0h"; const t = Math.round(h * 60); return Math.floor(t / 60) + "h" + String(t % 60).padStart(2, "0"); };
+  const pad = (n) => String(n).padStart(2, "0");
+  const isoLocal = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+  const hojeISO = () => isoLocal(new Date());
+  const dataBR = (iso) => { const [y, m, d] = iso.split("-"); return d + "/" + m; };
+  const diaSemana = (iso) => ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][new Date(iso + "T12:00").getDay()];
+  const addDias = (iso, n) => { const d = new Date(iso + "T12:00"); d.setDate(d.getDate() + n); return isoLocal(d); };
+  const agoraHM = () => { const d = new Date(); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+
+  function num(v) {
+    if (v === null || v === undefined) return null;
+    let s = String(v).trim().replace(/\s|R\$/g, "");
+    if (!s) return null;
+    if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+    const n = Number(s);
+    return Number.isFinite(n) ? n : null;
+  }
+  const inteiro = (v) => { const n = num(v); return n === null ? null : Math.round(n); };
+
+  function toast(msg) {
+    const t = $("toast"); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(() => { t.hidden = true; }, 2600);
+  }
+
+  // ---------- cálculos de turno ----------
+  function horasTurno(t) {
+    if (!t || !t.hIni || !t.hFim) return 0;
+    const [a, b] = t.hIni.split(":").map(Number), [c, d] = t.hFim.split(":").map(Number);
+    let min = (c * 60 + d) - (a * 60 + b);
+    if (min < 0) min += 24 * 60;
+    min -= Number(t.pausa) || 0;
+    return Math.max(0, min / 60);
+  }
+  const kmTurno = (t) => (t && t.odoIni != null && t.odoFim != null && t.odoFim >= t.odoIni) ? t.odoFim - t.odoIni : 0;
+  const corridasTurno = (t) => (t && typeof t.corridas === "object" && t.corridas) ? APPS.reduce((s, a) => s + (Number(t.corridas[a]) || 0), 0) : (Number(t?.corridas) || 0);
+  const ganhoInformado = (t) => APPS.reduce((s, a) => s + (Number(t?.ganhos?.[a]) || 0), 0);
+  const turnosOrdenados = () => [...S.turnos.values()].sort((a, b) => a.data.localeCompare(b.data));
+
+  function ultimoOdometroAntes(dia) {
+    let best = null;
+    for (const t of turnosOrdenados()) {
+      if (t.data >= dia) break;
+      const v = t.odoFim ?? t.odoIni;
+      if (v != null) best = { v, data: t.data };
+    }
+    for (const a of S.abast) {
+      if (a.data < dia && a.odometro != null && (!best || a.odometro > best.v)) best = { v: a.odometro, data: a.data };
+    }
+    return best;
+  }
+
+  function odometroAtual() {
+    let max = null;
+    for (const t of S.turnos.values()) for (const v of [t.odoIni, t.odoFim]) if (v != null && (max == null || v > max)) max = v;
+    for (const a of S.abast) if (a.odometro != null && (max == null || a.odometro > max)) max = a.odometro;
+    return max;
+  }
+
+  function renderOleo() {
+    const intervalo = +S.cfg.oleoIntervalo || 8000, ultima = S.cfg.oleoUltima, atual = odometroAtual();
+    const aviso = $("oleoAviso"), info = $("oleoInfo"), aj = $("oleoAjusteInfo");
+    aviso.hidden = true; info.textContent = ""; aj.textContent = "";
+    if (ultima == null) {
+      info.textContent = "Troca de óleo: informe o odômetro da última troca na aba Ajustes para receber o aviso a cada " + KM(intervalo) + ".";
+      aj.textContent = "Sem a última troca anotada, o aviso fica desligado.";
+      return;
+    }
+    const proxima = ultima + intervalo;
+    if (atual == null) { info.textContent = "Próxima troca de óleo com " + KM(proxima) + " no odômetro."; aj.textContent = info.textContent; return; }
+    const falta = proxima - atual;
+    const usado = Math.max(0, atual - ultima);
+    if (falta <= 0) {
+      aviso.hidden = false;
+      aviso.textContent = "Troca de óleo vencida: o carro rodou " + KM(usado) + " desde a última troca (" + KM(ultima) + "), " + KM(-falta) + " além do limite de " + KM(intervalo) + ". Troque o óleo e toque em \"Troquei o óleo agora\" na aba Ajustes.";
+      info.textContent = "Troca de óleo vencida há " + KM(-falta) + ".";
+    } else if (falta <= OLEO_ALERTA_KM) {
+      aviso.hidden = false;
+      aviso.textContent = "Troca de óleo chegando: faltam " + KM(falta) + ". Troque com " + KM(proxima) + " no odômetro.";
+      info.textContent = "Faltam " + KM(falta) + " para a troca de óleo.";
+    } else {
+      info.textContent = "Próxima troca de óleo em " + KM(falta) + " (com " + KM(proxima) + " no odômetro).";
+    }
+    aj.textContent = "Odômetro atual: " + KM(atual) + " · rodados desde a última troca: " + KM(usado) + " · próxima: " + KM(proxima) + ".";
+  }
+
+  // km fora do trabalho: diferença entre o fim de um turno e o início do próximo
+  function kmForaPorDia() {
+    const out = new Map(); let ant = null;
+    for (const t of turnosOrdenados()) {
+      if (ant && ant.odoFim != null && t.odoIni != null && t.odoIni > ant.odoFim) out.set(t.data, t.odoIni - ant.odoFim);
+      if (t.odoFim != null || t.odoIni != null) ant = t;
+    }
+    return out;
+  }
+
+  function consumo(ini, fim) {
+    const cheios = S.abast.filter((a) => a.cheio && a.odometro != null).sort((a, b) => a.odometro - b.odometro);
+    let km = 0, litros = 0;
+    for (let i = 1; i < cheios.length; i++) {
+      const a = cheios[i - 1], b = cheios[i];
+      if (ini && (b.data < ini || b.data > fim)) continue;
+      const l = S.abast.filter((x) => x.odometro > a.odometro && x.odometro <= b.odometro).reduce((s, x) => s + (Number(x.litros) || 0), 0);
+      if (l > 0 && b.odometro > a.odometro) { km += b.odometro - a.odometro; litros += l; }
+    }
+    return litros > 0 ? km / litros : null;
+  }
+
+  // ---------- Organizze ----------
+  const itensOrg = () => [...S.org.values()].flatMap((m) => m.itens || []);
+  // v1: ganho = categoria EAR (positivo); gasto = categoria carro (estorno positivo abate o gasto)
+  const ehGanho = (i) => i.tipo === "ganho" && i.valor > 0;
+  const ehGasolina = (i) => i.tipo === "gasto";
+  const ehIgnorado = (i) => i.tipo === "ganho" && i.valor <= 0;
+  const appDoItem = (i) => APPS.find((a) => i.tags.includes(a)) || "semtag";
+
+  // ---------- período ----------
+  function periodo(key) {
+    const hoje = hojeISO(); const d = new Date(hoje + "T12:00");
+    if (key === "semana") { const dow = (d.getDay() + 6) % 7; return [addDias(hoje, -dow), hoje, "Segunda a hoje"]; }
+    if (key === "mespassado") {
+      const ini = new Date(d.getFullYear(), d.getMonth() - 1, 1), fim = new Date(d.getFullYear(), d.getMonth(), 0);
+      return [isoLocal(ini), isoLocal(fim), ini.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })];
+    }
+    if (key === "30d") return [addDias(hoje, -29), hoje, "Últimos 30 dias"];
+    return [hoje.slice(0, 8) + "01", hoje, d.toLocaleDateString("pt-BR", { month: "long", year: "numeric" })];
+  }
+  const diasEntre = (a, b) => Math.round((new Date(b + "T12:00") - new Date(a + "T12:00")) / 864e5) + 1;
+
+  function resumo(ini, fim) {
+    const ts = turnosOrdenados().filter((t) => t.data >= ini && t.data <= fim);
+    const fora = kmForaPorDia();
+    const its = itensOrg().filter((i) => i.data >= ini && i.data <= fim);
+    const r = { ini, fim, turnos: ts, itens: its, km: 0, horas: 0, corridas: 0, informado: 0, kmFora: 0, dias: 0, porApp: {} };
+    APPS_PAINEL.forEach((a) => (r.porApp[a] = { recebido: 0, informado: 0 }));
+    for (const t of ts) {
+      const k = kmTurno(t);
+      r.km += k; r.horas += horasTurno(t); r.corridas += corridasTurno(t); r.informado += ganhoInformado(t);
+      r.kmFora += fora.get(t.data) || 0;
+      if (k > 0 || horasTurno(t) > 0) r.dias++;
+      APPS.forEach((a) => { r.porApp[a].informado += Number(t.ganhos?.[a]) || 0; });
+    }
+    r.recebido = 0; r.gasolinaOrg = 0;
+    for (const i of its) {
+      if (ehGanho(i)) { r.recebido += i.valor; r.porApp[appDoItem(i)].recebido += i.valor; }
+      if (ehGasolina(i)) r.gasolinaOrg += -i.valor;
+    }
+    r.gasolinaApp = S.abast.filter((a) => a.data >= ini && a.data <= fim).reduce((s, a) => s + (Number(a.valor) || 0), 0);
+    r.gasolina = r.gasolinaOrg > 0 ? r.gasolinaOrg : r.gasolinaApp;
+    r.fonteGasolina = r.gasolinaOrg > 0 ? "Organizze" : (r.gasolinaApp > 0 ? "anotado no app" : "");
+    const c = S.cfg;
+    const fixoMes = (+c.parcela || 0) + (+c.seguro || 0) + (+c.ipvaAno || 0) / 12 + (+c.outros || 0);
+    r.diasCorridos = diasEntre(ini, fim);
+    r.fixo = fixoMes * r.diasCorridos / 30.4;
+    r.manut = r.km * (+c.manutKm || 0);
+    // ganho: usa o recebido no Organizze; sem importação, cai no informado nos turnos
+    r.ganho = r.recebido > 0 ? r.recebido : r.informado;
+    r.fonteGanho = r.recebido > 0 ? "recebido (Organizze)" : (r.informado > 0 ? "informado nos turnos" : "");
+    r.liquido = r.ganho - r.gasolina - r.manut - r.fixo;
+    r.meta = (+c.metaDia || 0) * r.dias;
+    r.kml = consumo(ini, fim);
+    return r;
+  }
+
+  // ---------- render: odômetro ----------
+  function renderOdo(valor, rotulo) {
+    const box = $("odoShow"); box.textContent = "";
+    const s = valor == null ? "------" : String(Math.round(valor)).padStart(6, "0");
+    let lead = valor != null;
+    for (const ch of s) {
+      const sp = document.createElement("span"); sp.textContent = ch;
+      if (lead && ch === "0") sp.className = "dim"; else lead = false;
+      if (valor == null) sp.className = "dim";
+      box.appendChild(sp);
+    }
+    $("odoCap").textContent = rotulo;
+  }
+
+  // ---------- render: turno ----------
+  const camposTurno = ["odoIni", "hIni", "odoFim", "hFim", "pausa", "corridas", "obs", ...APPS.map((a) => "g_" + a)];
+
+  function preencherForm() {
+    const dia = $("dia").value; const t = S.turnos.get(dia);
+    $("turnoTitulo").textContent = "Turno de " + diaSemana(dia) + ", " + dataBR(dia) + (dia === hojeISO() ? " (hoje)" : "");
+    const set = (id, v) => { $(id).value = v == null || v === 0 && id.startsWith("g_") ? "" : String(v); };
+    if (t) {
+      set("odoIni", t.odoIni); set("hIni", t.hIni || ""); set("odoFim", t.odoFim); set("hFim", t.hFim || "");
+      set("pausa", t.pausa || ""); set("obs", t.obs || ""); set("corridas", corridasTurno(t) || "");
+      APPS.forEach((a) => { $("g_" + a).value = t.ganhos?.[a] ? nf2.format(t.ganhos[a]) : ""; });
+    } else {
+      camposTurno.forEach((id) => ($(id).value = ""));
+    }
+    renderTurnoEstado();
+  }
+
+  function lerForm() {
+    const dia = $("dia").value;
+    const t = { data: dia, odoIni: inteiro($("odoIni").value), odoFim: inteiro($("odoFim").value), hIni: $("hIni").value || null, hFim: $("hFim").value || null, pausa: inteiro($("pausa").value) || 0, corridas: inteiro($("corridas").value) || 0, obs: $("obs").value.trim().slice(0, 200), ganhos: {} };
+    APPS.forEach((a) => { t.ganhos[a] = num($("g_" + a).value) || 0; });
+    return t;
+  }
+
+  function renderTurnoEstado() {
+    const dia = $("dia").value; const salvo = S.turnos.get(dia); const f = lerForm();
+    const ant = ultimoOdometroAntes(dia);
+    const aberto = salvo && salvo.odoIni != null && salvo.odoFim == null;
+    const st = $("turnoStatus");
+    if (aberto) { st.textContent = "Em turno desde " + (salvo.hIni || "?"); st.className = "status on"; }
+    else if (salvo && salvo.odoFim != null) { st.textContent = "Turno encerrado"; st.className = "status"; }
+    else { st.textContent = "Sem turno"; st.className = "status"; }
+
+    if (aberto) renderOdo(salvo.odoIni, "Odômetro no início do turno");
+    else if (salvo && salvo.odoFim != null) renderOdo(salvo.odoFim, "Odômetro no fim do turno");
+    else renderOdo(ant ? ant.v : null, ant ? "Último odômetro anotado (" + dataBR(ant.data) + ")" : "Odômetro");
+
+    $("btnIniciar").hidden = !!(salvo && salvo.odoIni != null);
+    $("btnEncerrar").hidden = !aberto;
+    let hint = "";
+    if (!salvo || salvo.odoIni == null) hint = ant ? "Ao iniciar, o odômetro de início vem preenchido com " + KM(ant.v) + ". Se o carro rodou fora do trabalho, corrija o número: a diferença aparece como km fora do trabalho." : "Ao iniciar, digite o odômetro do painel do carro. Nos próximos dias o app já preenche com o último valor.";
+    else if (aberto) hint = "Ao encerrar, preencha o odômetro final no formulário abaixo e toque em \"Encerrar turno agora\".";
+    $("odoHint").textContent = hint;
+
+    const km = kmTurno(f), h = horasTurno(f), c = corridasTurno(f), g = ganhoInformado(f);
+    const calc = $("turnoCalc"); calc.textContent = "";
+    const partes = [["Km", km ? KM(km) : "—"], ["Horas", h ? H(h) : "—"], ["Corridas", c || "—"], ["Ganho informado", g ? R(g) : "—"]];
+    if (km && g) partes.push(["R$/km", R(g / km)]);
+    if (h && g) partes.push(["R$/hora", R(g / h)]);
+    for (const [k, v] of partes) { const sp = document.createElement("span"); sp.append(k + ": "); const b = document.createElement("b"); b.textContent = v; sp.append(b); calc.append(sp); }
+    $("btnApagarTurno").hidden = !salvo;
+    renderOleo();
+  }
+
+  function renderListas() {
+    const fora = kmForaPorDia();
+    const tb = $("turnosList"); tb.textContent = "";
+    const ts = turnosOrdenados().reverse().slice(0, 14);
+    if (!ts.length) { tb.innerHTML = '<tr><td colspan="5" class="empty">Nenhum turno ainda. Toque em "Iniciar turno agora" quando sair para rodar.</td></tr>'; }
+    for (const t of ts) {
+      const tr = document.createElement("tr"); tr.className = "click"; tr.tabIndex = 0;
+      tr.innerHTML = `<td>${esc(diaSemana(t.data))} ${esc(dataBR(t.data))}</td><td class="n">${esc(kmTurno(t) ? nf0.format(kmTurno(t)) : (t.odoFim == null && t.odoIni != null ? "em turno" : "—"))}</td><td class="n">${esc(H(horasTurno(t)))}</td><td class="n">${esc(corridasTurno(t))}</td><td class="n">${esc(fora.get(t.data) ? nf0.format(fora.get(t.data)) + " km" : "—")}</td>`;
+      const ir = () => { $("dia").value = t.data; preencherForm(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+      tr.addEventListener("click", ir); tr.addEventListener("keydown", (e) => { if (e.key === "Enter") ir(); });
+      tb.append(tr);
+    }
+    const ab = $("abList"); ab.textContent = "";
+    const fills = [...S.abast].sort((a, b) => (b.data + (b.odometro || 0)).localeCompare(a.data + (a.odometro || 0))).slice(0, 10);
+    if (!fills.length) ab.innerHTML = '<tr><td colspan="6" class="empty">Nenhum abastecimento anotado.</td></tr>';
+    for (const a of fills) {
+      const tr = document.createElement("tr");
+      const rl = a.litros && a.valor ? a.valor / a.litros : null;
+      tr.innerHTML = `<td>${esc(dataBR(a.data))}${a.cheio ? ' <span class="chip gas">cheio</span>' : ""}</td><td class="n">${esc(a.odometro != null ? nf0.format(a.odometro) : "—")}</td><td class="n">${esc(a.litros ? nf2.format(a.litros) : "—")}</td><td class="n">${esc(a.valor ? nf2.format(a.valor) : "—")}</td><td class="n">${esc(rl ? nf2.format(rl) : "—")}</td><td></td>`;
+      const del = document.createElement("button"); del.className = "btn small danger"; del.textContent = "Apagar";
+      del.addEventListener("click", async () => {
+        if (del.dataset.ok !== "1") { del.dataset.ok = "1"; del.textContent = "Confirmar"; setTimeout(() => { del.dataset.ok = ""; del.textContent = "Apagar"; }, 4000); return; }
+        await escrever("apagarAbastecimento", [a.id], "Abastecimento apagado");
+      });
+      tr.lastElementChild.append(del); ab.append(tr);
+    }
+  }
+
+  // ---------- render: painel ----------
+  function kpi(k, v, s, neg) { return `<div class="kpi"><span class="k">${esc(k)}</span><span class="v${neg ? " neg" : ""}">${esc(v)}</span>${s ? `<span class="s">${esc(s)}</span>` : ""}</div>`; }
+
+  function renderPainel() {
+    const [ini, fim, nome] = periodo($("periodo").value);
+    $("periodoTxt").textContent = nome.charAt(0).toUpperCase() + nome.slice(1) + " · " + dataBR(ini) + " a " + dataBR(fim);
+    const r = resumo(ini, fim);
+    const semDados = !r.turnos.length && !r.itens.length;
+    const pct = r.meta > 0 ? Math.max(0, Math.min(100, (r.liquido / r.meta) * 100)) : 0;
+    $("hero").innerHTML = semDados
+      ? `<span class="k">Lucro líquido do período</span><span class="v">R$ 0,00</span><span class="s">Ainda não há turnos nem lançamentos neste período. Registre um turno na aba Turno e importe o Organizze.</span>`
+      : `<span class="k">Lucro líquido do período</span><span class="v">${esc(R(r.liquido))}</span>
+         <div class="meter" role="img" aria-label="${esc(nf0.format(pct))}% da meta"><i style="width:${pct.toFixed(1)}%"></i></div>
+         <span class="s">${r.meta > 0 ? esc(nf0.format(pct) + "% da meta de " + R(r.meta) + " (" + r.dias + " dias rodados × " + R(+S.cfg.metaDia || 0) + ")") : "Defina a meta por dia na aba Ajustes."} · Ganho ${esc(r.fonteGanho || "sem dados")}</span>`;
+
+    const custoKm = r.km ? (r.gasolina + r.manut) / r.km : null;
+    $("kpis").innerHTML = [
+      kpi("Ganho", R(r.ganho), r.fonteGanho || "—"),
+      kpi("Gastos com o carro", R(r.gasolina), r.fonteGasolina ? (r.fonteGasolina === "Organizze" ? "categoria carro" : r.fonteGasolina) : "sem lançamentos"),
+      kpi("Km rodados", KM(r.km), r.dias + " dias de turno"),
+      kpi("Horas", H(r.horas), r.corridas ? r.corridas + " corridas · " + R(r.ganho / r.corridas) + " por corrida" : "sem corridas anotadas"),
+      kpi("Ganho por km", r.km ? R(r.ganho / r.km) : "—", custoKm != null ? "custo " + R(custoKm) + "/km" : ""),
+      kpi("Lucro por hora", r.horas ? R(r.liquido / r.horas) : "—", r.horas ? "ganho " + R(r.ganho / r.horas) + "/h" : "", r.horas && r.liquido < 0),
+      kpi("Lucro por km", r.km ? R(r.liquido / r.km) : "—", "", r.km && r.liquido < 0),
+      kpi("Consumo", r.kml ? nf1.format(r.kml) + " km/l" : "—", r.kml ? "entre tanques cheios" : "anote 2 tanques cheios"),
+    ].join("");
+
+    const maxApp = Math.max(1, ...APPS_PAINEL.map((a) => Math.max(r.porApp[a].recebido, r.porApp[a].informado)));
+    const usaRecebido = r.recebido > 0;
+    $("porApp").innerHTML = APPS_PAINEL.filter((a) => a !== "semtag" || r.porApp.semtag.recebido > 0).map((a) => {
+      const p = r.porApp[a]; const v = usaRecebido ? p.recebido : p.informado;
+      const share = r.ganho > 0 ? (v / r.ganho) * 100 : 0;
+      return `<div class="bar-row"><span class="name">${esc(APP_NOME[a])}</span><span class="bar-track"><i style="width:${((v / maxApp) * 100).toFixed(1)}%"></i></span><span class="val">${esc(R(v))}</span><span class="sub">${esc(nf0.format(share))}% do ganho</span></div>`;
+    }).join("") + `<p class="hint">${usaRecebido ? "Valores da categoria EAR no Organizze, separados pelas tags de cada app." : "Sem lançamentos do Organizze no período: mostrando o ganho informado nos turnos."}</p>`;
+
+    $("custos").innerHTML = [
+      ["Ganho", R(r.ganho)],
+      ["Gastos com o carro", R(-r.gasolina)],
+      ["Manutenção (" + R(+S.cfg.manutKm || 0) + "/km)", R(-r.manut)],
+      ["Custos fixos (" + r.diasCorridos + " dias)", R(-r.fixo)],
+    ].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("") + `<div class="total"><span>Sobra</span><b class="${r.liquido < 0 ? "neg" : ""}">${esc(R(r.liquido))}</b></div>`;
+
+    const kmTot = r.km + r.kmFora;
+    $("kmBox").innerHTML = [
+      ["No trabalho", KM(r.km)],
+      ["Fora do trabalho", KM(r.kmFora)],
+      ["Parte do carro usada no trabalho", kmTot ? nf0.format((r.km / kmTot) * 100) + "%" : "—"],
+      ["Média por dia rodado", r.dias ? KM(r.km / r.dias) : "—"],
+    ].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+
+    const dif = r.recebido - r.informado;
+    $("conferencia").innerHTML = [
+      ["Informado nos turnos", R(r.informado)],
+      ["Recebido no Organizze", R(r.recebido)],
+      ["Diferença", (r.informado && r.recebido) ? R(dif) : "—"],
+    ].map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join("");
+
+    // dia a dia
+    const dias = new Map();
+    const dd = (d) => { if (!dias.has(d)) dias.set(d, { km: 0, h: 0, c: 0, inf: 0, rec: 0, gas: 0 }); return dias.get(d); };
+    for (const t of r.turnos) { const x = dd(t.data); x.km += kmTurno(t); x.h += horasTurno(t); x.c += corridasTurno(t); x.inf += ganhoInformado(t); }
+    for (const i of r.itens) { if (ehGanho(i)) dd(i.data).rec += i.valor; if (ehGasolina(i)) dd(i.data).gas += -i.valor; }
+    const linhas = [...dias.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+    $("diario").innerHTML = linhas.length ? linhas.map(([d, x]) => `<tr><td>${esc(diaSemana(d))} ${esc(dataBR(d))}</td><td class="n">${x.km ? esc(nf0.format(x.km)) : "—"}</td><td class="n">${x.h ? esc(H(x.h)) : "—"}</td><td class="n">${x.c || "—"}</td><td class="n">${x.inf ? esc(nf2.format(x.inf)) : "—"}</td><td class="n">${x.rec ? esc(nf2.format(x.rec)) : "—"}</td><td class="n">${x.gas ? esc(nf2.format(x.gas)) : "—"}</td></tr>`).join("")
+      : '<tr><td colspan="7" class="empty">Sem dados neste período.</td></tr>';
+  }
+
+  // ---------- render: Organizze ----------
+  function renderOrg() {
+    const sy = S.sync;
+    $("importInfo").textContent = sy
+      ? "Última sincronização: " + new Date(sy.em).toLocaleString("pt-BR") + " · " + sy.total + " lançamentos de " + (sy.meses || []).join(", ") + " · " + (sy.origens || []).join(", ")
+      : "Ainda não houve sincronização. Toque em \"Atualizar agora\" ou rode a função configurar no Apps Script.";
+    const sel = $("mesOrg"); const atual = sel.value;
+    const meses = [...S.org.keys()].sort().reverse();
+    sel.innerHTML = meses.map((m) => `<option value="${esc(m)}">${esc(new Date(m + "-15T12:00").toLocaleDateString("pt-BR", { month: "long", year: "numeric" }))}</option>`).join("");
+    if (meses.includes(atual)) sel.value = atual;
+    const its = (S.org.get(sel.value)?.itens || []).slice().sort((a, b) => b.data.localeCompare(a.data));
+    const ign = its.filter(ehIgnorado);
+    $("orgAvisos").innerHTML = ign.length ? `<div class="note warn">${ign.length} lançamento(s) na categoria EAR têm valor negativo e foram ignorados. Se forem gastos do carro, mude a categoria para <b>carro</b> no Organizze.</div>` : "";
+    $("orgList").innerHTML = its.length ? its.map((i) => `<tr${ehIgnorado(i) ? ' style="opacity:.55"' : ""}><td>${esc(dataBR(i.data))}</td><td class="desc">${esc(i.descricao)}<br><span class="hint">${esc(i.origem || "")}</span></td><td><span class="chip${i.tipo === "gasto" ? " gas" : ""}">${esc(i.categoria || i.tipo)}</span>${i.tipo === "ganho" ? i.tags.map((t) => `<span class="chip">${esc(t)}</span>`).join("") : ""}</td><td class="n${i.valor < 0 ? " neg" : ""}">${esc(nf2.format(i.valor))}</td></tr>`).join("")
+      : '<tr><td colspan="4" class="empty">Nenhum lançamento importado para este mês.</td></tr>';
+  }
+
+  // ---------- render: ajustes ----------
+  function renderCfg() {
+    const c = S.cfg;
+    $("cfgMetaDia").value = nf2.format(+c.metaDia || 0); $("cfgDiasSemana").value = c.diasSemana ?? "";
+    $("cfgParcela").value = nf2.format(+c.parcela || 0); $("cfgSeguro").value = nf2.format(+c.seguro || 0);
+    $("cfgIpva").value = nf2.format(+c.ipvaAno || 0); $("cfgOutros").value = nf2.format(+c.outros || 0);
+    $("cfgManutKm").value = nf2.format(+c.manutKm || 0);
+    $("cfgOleoIntervalo").value = c.oleoIntervalo ?? 8000;
+    $("cfgOleoUltima").value = c.oleoUltima ?? "";
+  }
+
+  // ---------- simulador de corrida particular ----------
+  const SIM_CAMPOS = ["simVazio", "simVel", "simEspera", "simParadas", "simKml", "simGas", "simManut", "simMetaKm", "simMetaH"];
+  const SIM_VAZIO = () => ({ trechos: [{ nome: "Ida", valor: "", km: "" }, { nome: "Volta", valor: "", km: "" }], campos: {} });
+  let SIM = SIM_VAZIO();
+  try { const x = JSON.parse(localStorage.getItem("td2-sim") || "null"); if (x && Array.isArray(x.trechos)) SIM = { trechos: x.trechos, campos: x.campos || {} }; } catch (_) {}
+  const simGuardar = () => { try { localStorage.setItem("td2-sim", JSON.stringify(SIM)); } catch (_) {} };
+
+  function simPadroes() {
+    const kml = consumo(null, null);
+    const ab = [...S.abast].filter((a) => +a.valor > 0 && +a.litros > 0).sort((a, b) => String(b.data).localeCompare(String(a.data)))[0];
+    const [ini, fim] = periodo("mes");
+    const m = resumo(ini, fim);
+    return {
+      kml: kml || 10, kmlFonte: kml ? "seus tanques cheios" : "estimativa",
+      gas: ab ? ab.valor / ab.litros : 6.3, gasFonte: ab ? "último abastecimento" : "estimativa",
+      manut: +S.cfg.manutKm || 0,
+      mediaKm: m.km > 0 && m.ganho > 0 ? m.ganho / m.km : null,
+      mediaH: m.horas > 0 && m.ganho > 0 ? m.ganho / m.horas : null,
+    };
+  }
+
+  function renderSimTrechos() {
+    const box = $("simTrechos");
+    box.innerHTML = SIM.trechos.map((t, i) => `<div class="trecho" data-i="${i}">
+      <label class="f">Trecho<input data-k="nome" value="${esc(t.nome)}" maxlength="30"></label>
+      <label class="f">Valor (R$)<input class="num" data-k="valor" inputmode="decimal" value="${esc(t.valor)}" placeholder="0,00"></label>
+      <label class="f">Km<input class="num" data-k="km" inputmode="decimal" value="${esc(t.km)}" placeholder="0"></label>
+      <button class="btn small x" data-rm="${i}" aria-label="Tirar trecho ${esc(t.nome)}"${SIM.trechos.length < 2 ? " disabled" : ""}>×</button>
+      <p class="hint" data-info="${i}"></p></div>`).join("");
+  }
+
+  function renderSim() {
+    if (!S.cfg) return;
+    const P = simPadroes();
+    $("simKml").placeholder = nf2.format(P.kml); $("simGas").placeholder = nf2.format(P.gas); $("simManut").placeholder = nf2.format(P.manut);
+    $("simMetaKm").placeholder = "2,00";
+    SIM_CAMPOS.forEach((id) => { if (document.activeElement !== $(id)) $(id).value = SIM.campos[id] ?? ""; });
+    const v = (id, padrao) => { const n = num(SIM.campos[id]); return n === null ? padrao : n; };
+    const vazio = v("simVazio", 0), vel = v("simVel", 30) || 30, espera = v("simEspera", 0), paradas = v("simParadas", 0);
+    const kml = v("simKml", P.kml) || P.kml, gas = v("simGas", P.gas), manut = v("simManut", P.manut);
+    const metaKm = v("simMetaKm", 2), metaH = v("simMetaH", 50); // notas de corte do Gigu
+
+    let valor = 0, kmPass = 0;
+    SIM.trechos.forEach((t, i) => {
+      const tv = num(t.valor) || 0, tk = num(t.km) || 0;
+      valor += tv; kmPass += tk;
+      const info = document.querySelector(`[data-info="${i}"]`);
+      if (info) info.textContent = tk > 0 && tv > 0 ? R(tv / tk) + " por km neste trecho" : (tk > 0 ? "Trecho sem valor: só soma km e tempo (parada no caminho)." : "");
+    });
+    const km = kmPass + vazio;
+    const minutos = (km / vel) * 60 + espera + paradas, horas = minutos / 60;
+    const custoKm = gas / kml + manut, custo = km * custoKm, lucro = valor - custo;
+    const tempo = horas ? (Math.floor(minutos / 60) ? Math.floor(minutos / 60) + "h" : "") + pad(Math.round(minutos % 60)) + "min" : "—";
+    const porKm = km ? valor / km : null, porH = horas ? valor / horas : null;
+
+    $("simOrigem").textContent = `Campos vazios usam: consumo ${nf2.format(P.kml)} km/l (${P.kmlFonte}), gasolina ${R(P.gas)}/l (${P.gasFonte}), manutenção ${R(P.manut)}/km (Ajustes). Custo por km: ${R(custoKm)}.`;
+    $("simKpis").innerHTML = [
+      kpi("Valor da corrida", R(valor), SIM.trechos.length + " trecho(s)"),
+      kpi("Km total", KM(km), vazio ? nf0.format(kmPass) + " com passageiro + " + nf0.format(vazio) + " vazio" : "com passageiro"),
+      kpi("Tempo total", tempo, espera || paradas ? "com " + nf0.format(espera + paradas) + " min parado" : "a " + nf0.format(vel) + " km/h"),
+      kpi("Valor por km", porKm == null ? "—" : R(porKm), "alvo " + R(metaKm) + (P.mediaKm ? " · média do mês " + R(P.mediaKm) : "")),
+      kpi("Valor por hora", porH == null ? "—" : R(porH), "alvo " + R(metaH) + (P.mediaH ? " · média do mês " + R(P.mediaH) : "")),
+      kpi("Lucro", R(lucro), "depois de " + R(custo) + " de custo", lucro < 0),
+      kpi("Lucro por km", km ? R(lucro / km) : "—", ""),
+      kpi("Lucro por hora", horas ? R(lucro / horas) : "—", ""),
+    ].join("");
+
+    const ver = $("simVeredito");
+    const precoKm = metaKm * km, precoH = metaH * horas, sugerido = Math.max(precoKm, precoH);
+    const okKm = porKm >= metaKm, okH = porH >= metaH;
+    if (!valor || !km) { ver.className = "veredito"; ver.textContent = "Preencha valor e km dos trechos para ver o resultado."; }
+    else if (lucro <= 0) { ver.className = "veredito ruim"; ver.textContent = "Não compensa: o valor não cobre o custo do carro."; }
+    else if (okKm && okH) { ver.className = "veredito bom"; ver.textContent = "Compensa: " + R(porKm) + "/km e " + R(porH) + "/h, os dois acima do alvo."; }
+    else if (okKm) { ver.className = "veredito ruim"; ver.textContent = "Por km está bom (" + R(porKm) + "), mas por hora fica abaixo do alvo: " + R(porH) + "/h. O tempo de espera ou parada está pesando."; }
+    else if (okH) { ver.className = "veredito ruim"; ver.textContent = "Por hora está bom (" + R(porH) + "), mas por km fica abaixo do alvo: " + R(porKm) + "/km."; }
+    else { ver.className = "veredito ruim"; ver.textContent = "Abaixo dos dois alvos: " + R(porKm) + "/km e " + R(porH) + "/h."; }
+    $("simLinhas").innerHTML = !valor || !km ? "" : [
+      ["Preço para bater " + R(metaKm) + "/km", R(precoKm)],
+      ["Preço para bater " + R(metaH) + "/h", R(precoH)],
+      [sugerido > valor ? "Falta cobrar para bater os dois" : "Sobra acima dos dois alvos", R(Math.abs(sugerido - valor))],
+      ["Preço mínimo (só cobre o custo)", R(custo)],
+    ].map(([k, x]) => `<div><span>${esc(k)}</span><b>${esc(x)}</b></div>`).join("");
+  }
+
+  $("simTrechos").addEventListener("input", (e) => {
+    const linha = e.target.closest(".trecho"); const k = e.target.dataset.k;
+    if (!linha || !k) return;
+    SIM.trechos[+linha.dataset.i][k] = e.target.value; simGuardar(); renderSim();
+  });
+  $("simTrechos").addEventListener("click", (e) => {
+    const i = e.target.dataset.rm; if (i === undefined || SIM.trechos.length < 2) return;
+    SIM.trechos.splice(+i, 1); simGuardar(); renderSimTrechos(); renderSim();
+  });
+  $("simAdd").addEventListener("click", () => {
+    SIM.trechos.splice(Math.max(1, SIM.trechos.length - 1), 0, { nome: "Parada", valor: "", km: "" });
+    simGuardar(); renderSimTrechos(); renderSim();
+    document.querySelector(`.trecho[data-i="${Math.max(1, SIM.trechos.length - 2)}"] [data-k="km"]`)?.focus();
+  });
+  $("simLimpar").addEventListener("click", () => { SIM = SIM_VAZIO(); simGuardar(); renderSimTrechos(); renderSim(); });
+  SIM_CAMPOS.forEach((id) => $(id).addEventListener("input", () => { SIM.campos[id] = $(id).value; simGuardar(); renderSim(); }));
+  renderSimTrechos();
+
+  function renderTudo() { renderTurnoEstado(); renderListas(); renderPainel(); renderOrg(); renderSim(); }
+
+  // ---------- escrita ----------
+  function servidor(fn, ...args) {
+    return new Promise((ok, falha) => {
+      if (!window.google || !google.script) { falha(new Error("Abra esta página pelo endereço do Google Apps Script.")); return; }
+      google.script.run.withSuccessHandler(ok).withFailureHandler(falha)[fn](...args);
+    });
+  }
+
+  function aplicar(d) {
+    if (!d) return;
+    S.ok = true;
+    S.turnos = new Map(d.turnos.map((t) => [t.data, t]));
+    S.abast = d.abast;
+    S.org = new Map();
+    for (const i of d.org) { const m = i.data.slice(0, 7); if (!S.org.has(m)) S.org.set(m, { mes: m, itens: [] }); S.org.get(m).itens.push(i); }
+    S.cfg = { ...CFG_PADRAO, ...d.cfg };
+    S.sync = d.sync; S.planilha = d.planilha || "";
+    if (S.planilha) $("linkPlanilha").href = S.planilha;
+    $("semdb").hidden = true;
+    setSync("Salvo na planilha");
+    const foco = document.activeElement && document.activeElement.id;
+    if (!(foco && (camposTurno.includes(foco) || foco.startsWith("cfg")))) { preencherForm(); renderCfg(); }
+    renderTudo();
+  }
+
+  let ocupado = 0;
+  async function escrever(fn, args, ok) {
+    ocupado++; setSync("Salvando…");
+    try { aplicar(await servidor(fn, ...args)); if (ok) toast(ok); return true; }
+    catch (e) { setSync("Erro ao salvar"); toast((e && e.message) || "Não deu para salvar agora. Tente de novo."); console.error(e); return false; }
+    finally { ocupado--; }
+  }
+
+  async function salvarTurno(extra) {
+    const t = Object.assign(lerForm(), extra || {});
+    if (t.odoIni != null && t.odoFim != null && t.odoFim < t.odoIni) { toast("O odômetro final está menor que o inicial."); return; }
+    $("odoIni").value = t.odoIni ?? ""; $("hIni").value = t.hIni || ""; $("hFim").value = t.hFim || "";
+    delete t.msg;
+    await escrever("salvarTurno", [t], extra?.msg || "Turno salvo");
+  }
+
+  // ---------- eventos ----------
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("nav.tabs button").forEach((x) => x.setAttribute("aria-selected", String(x === b)));
+    document.querySelectorAll("section.view").forEach((s) => (s.hidden = s.id !== "v-" + b.dataset.tab));
+    try { localStorage.setItem("td2-aba", b.dataset.tab); } catch (_) {}
+    if (b.dataset.tab === "painel") renderPainel();
+    if (b.dataset.tab === "sim") renderSim();
+  }));
+
+  $("dia").addEventListener("change", preencherForm);
+  camposTurno.forEach((id) => $(id).addEventListener("input", renderTurnoEstado));
+
+  $("btnIniciar").addEventListener("click", () => {
+    const dia = $("dia").value;
+    let odo = inteiro($("odoIni").value);
+    if (odo == null) { const ant = ultimoOdometroAntes(dia); if (ant) odo = ant.v; }
+    if (odo == null) { $("odoIni").focus(); toast("Digite o odômetro do carro em \"Odômetro início\"."); return; }
+    salvarTurno({ odoIni: odo, hIni: $("hIni").value || agoraHM(), odoFim: null, hFim: null, msg: "Turno iniciado" });
+  });
+  $("btnEncerrar").addEventListener("click", () => {
+    const fim = inteiro($("odoFim").value);
+    if (fim == null) { $("odoFim").focus(); toast("Digite o odômetro final em \"Odômetro fim\"."); return; }
+    salvarTurno({ hFim: $("hFim").value || agoraHM(), msg: "Turno encerrado" });
+  });
+  $("btnSalvarTurno").addEventListener("click", () => salvarTurno());
+  $("btnApagarTurno").addEventListener("click", () => { $("confirmApagar").hidden = false; $("btnApagarTurno").hidden = true; });
+  $("btnApagarNao").addEventListener("click", () => { $("confirmApagar").hidden = true; $("btnApagarTurno").hidden = false; });
+  $("btnApagarSim").addEventListener("click", async () => {
+    const dia = $("dia").value;
+    if (await escrever("apagarTurno", [dia], "Turno apagado")) preencherForm();
+    $("confirmApagar").hidden = true;
+  });
+
+  $("btnAbastecer").addEventListener("click", async () => {
+    const a = { data: $("dia").value, odometro: inteiro($("abOdo").value), litros: num($("abLitros").value), valor: num($("abValor").value), cheio: $("abCheio").checked };
+    if (a.odometro == null && !a.litros && !a.valor) { toast("Preencha pelo menos odômetro e litros."); return; }
+    if (await escrever("salvarAbastecimento", [a], "Abastecimento registrado")) {
+      ["abOdo", "abLitros", "abValor"].forEach((id) => ($(id).value = ""));
+    }
+  });
+
+  $("periodo").addEventListener("change", renderPainel);
+  $("mesOrg").addEventListener("change", renderOrg);
+
+  $("btnSalvarCfg").addEventListener("click", async () => {
+    const c = { metaDia: num($("cfgMetaDia").value) || 0, diasSemana: inteiro($("cfgDiasSemana").value) || 0, parcela: num($("cfgParcela").value) || 0, seguro: num($("cfgSeguro").value) || 0, ipvaAno: num($("cfgIpva").value) || 0, outros: num($("cfgOutros").value) || 0, manutKm: num($("cfgManutKm").value) || 0, oleoIntervalo: S.cfg.oleoIntervalo ?? 8000, oleoUltima: S.cfg.oleoUltima ?? null };
+    await escrever("salvarAjustes", [c], "Ajustes salvos");
+  });
+
+  async function salvarOleo(intervalo, ultima, msg) {
+    const c = { ...CFG_PADRAO, ...S.cfg, oleoIntervalo: intervalo, oleoUltima: ultima };
+    await escrever("salvarAjustes", [c], msg);
+  }
+  $("btnSalvarOleo").addEventListener("click", () => {
+    const intervalo = inteiro($("cfgOleoIntervalo").value);
+    if (!intervalo || intervalo < 500) { toast("Informe o intervalo da troca em km, por exemplo 8000."); return; }
+    salvarOleo(intervalo, inteiro($("cfgOleoUltima").value), "Troca de óleo salva");
+  });
+  $("btnOleoTrocado").addEventListener("click", () => {
+    const atual = odometroAtual();
+    if (atual == null) { $("cfgOleoUltima").focus(); toast("Ainda não há odômetro anotado. Digite o odômetro da troca e toque em Salvar."); return; }
+    salvarOleo(inteiro($("cfgOleoIntervalo").value) || +S.cfg.oleoIntervalo || 8000, atual, "Troca registrada com " + KM(atual));
+  });
+
+  // ---------- Organizze ----------
+  $("btnSync").addEventListener("click", async () => {
+    const b = $("btnSync"), msg = $("syncMsg");
+    b.disabled = true; b.textContent = "Buscando no Organizze…"; msg.hidden = true;
+    try {
+      const r = await servidor("sincronizarPelaPagina");
+      if (r.ok) { aplicar(r.dados); toast("Organizze atualizado"); }
+      else { msg.hidden = false; msg.className = "note warn"; msg.textContent = r.erro; }
+    } catch (e) { msg.hidden = false; msg.className = "note warn"; msg.textContent = (e && e.message) || "Não deu para falar com o Organizze agora."; }
+    b.disabled = false; b.textContent = "Atualizar agora";
+  });
+
+  // ---------- início ----------
+  function setSync(txt) { $("sync").textContent = txt; }
+
+  async function carregar() {
+    if (ocupado) return;
+    try { aplicar(await servidor("getDados")); }
+    catch (e) { $("semdb").hidden = false; $("semdb").textContent = (e && e.message) || "Não foi possível ler a planilha."; setSync("Sem conexão"); console.error(e); }
+  }
+
+  $("dia").value = hojeISO();
+  try { const aba = localStorage.getItem("td2-aba"); if (aba) document.querySelector(`nav.tabs button[data-tab="${aba}"]`)?.click(); } catch (_) {}
+  renderCfg(); preencherForm(); renderTudo();
+  setInterval(() => { if ($("turnoStatus").classList.contains("on")) renderTurnoEstado(); }, 60000);
+  // Ao voltar para o app (por exemplo, depois de usar o computador), busca os dados de novo.
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") carregar(); });
+  carregar();
+})();
+</script>
+</body>
+</html>
